@@ -21,8 +21,8 @@ RustDB is built **phase by phase** — starting from a simple file-based store a
 
 | Phase | Feature | Status |
 |-------|---------|--------|
-| **Phase 1** | File-based storage, in-memory HashMap, REPL | ✅ In Progress |
-| **Phase 2** | Page-based binary storage, Buffer Pool Manager | 🔜 Planned |
+| **Phase 1** | File-based storage, in-memory HashMap, REPL | ✅ Conpleted |
+| **Phase 2** | Page-based binary storage, Buffer Pool Manager | 🔜 In Progress |
 | **Phase 3** | B-Tree index, fast lookups by primary key | 🔜 Planned |
 | **Phase 4** | SQL Lexer → Parser → AST, `CREATE TABLE`, dynamic schema | 🔜 Planned |
 | **Phase 5** | Query Planner + Executor (SELECT, INSERT, UPDATE, DELETE) | 🔜 Planned |
