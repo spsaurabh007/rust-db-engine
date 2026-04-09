@@ -1,0 +1,16 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "lldb",
+            "request": "launch",
+            "name": "Debug RustDB",
+            "cargo": {
+                "args": ["build", "--bin=rustdb"]
+            },
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "terminal": "integratedTerminal"
+        }
+    ]
+}
