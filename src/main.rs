@@ -1,6 +1,11 @@
+mod command;
+mod executor;
 mod repl;
-mod table;
 mod row;
+mod storage;
+mod table;
+
+///Starts main db engine
 fn main() {
-    repl::start;
+    repl::start();
 }
