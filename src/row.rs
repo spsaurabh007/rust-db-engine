@@ -35,4 +35,54 @@ impl Row {
         let id = parts[0].parse::<u32>().ok()?;
         Some(Row::new(id, parts[1], parts[2]))
     }
+
+    ///phase 2 adding binary serialization
+    /// Format: [id: 4 bytes][name_len: 2 bytes][name bytes][email_len: 2 bytes][email bytes]
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let name_bytes = self.name.as_bytes();
+        let email_bytes = self.email.as_bytes();
+
+        let mut buf = Vec::new();
+
+        buf.extend_from_slice(&self.id.to_le_bytes());
+
+        buf.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+        buf.extend_from_slice(name_bytes);
+
+        buf.extend_from_slice(&(email_bytes.len() as u16).to_le_bytes());
+        buf.extend_from_slice(email_bytes);
+
+        buf
+    }
+    ///BINARY DESERIALISATION
+    pub fn from_bytes(bytes: &[u8]) -> Option<Row> {
+        if bytes.len() < 8 {
+            return None;
+        }
+        let mut pos = 0;
+        // id is 4 bytes
+        let id = u32::from_le_bytes(bytes[pos..pos + 4].try_into().ok()?);
+        pos += 4;
+
+        // read name len 2 bytes then name
+        let name_len = u16::from_le_bytes(bytes[pos..pos + 2].try_into().ok()?) as usize;
+        pos += 2;
+        if pos + name_len > bytes.len() {
+            return None;
+        }
+        let name = String::from_utf8(bytes[pos..pos + name_len].to_vec()).ok()?;
+
+        pos += name_len;
+
+        // read email len 2 bytes then email
+        let email_len = u16::from_le_bytes(bytes[pos..pos + 2].try_into().ok()?) as usize;
+        pos += 2;
+        if pos + email_len > bytes.len() {
+            return None;
+        }
+        let email = String::from_utf8(bytes[pos..pos + email_len].to_vec()).ok()?;
+
+        Some(Row::new(id, &name, &email))
+
+    }
 }
