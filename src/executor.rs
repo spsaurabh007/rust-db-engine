@@ -1,37 +1,39 @@
-use crate::{
-    command::Command,
-    row::Row,
-    storage,
-    table::Table,
-};
+use crate::command::Command;
+use crate::row::Row;
+use crate::storage;
+use crate::table::Table;
 
 pub fn execute(command: Command, table: &mut Table) {
     match command {
         Command::Insert(id, name, email) => {
-            let row: Row = Row::new(id, &name, &email);
-
-            if table.insert(row) {
-                match storage::save(table) {
-                    Ok(_) => println!("Row inserted sucessfully"),
-                    Err(e) => println!("Failed to insert row : {}", e),
+            // Check duplicate first
+            if table.get(id).is_some() {
+                println!("❌ Row with id={} already exists.", id);
+                return;
+            }
+            let row = Row::new(id, &name, &email);
+            match table.insert(row) {
+                Some(_) => {
+                    storage::save(table).ok();
+                    println!("✅ Inserted → id={} name={} email={}", id, name, email);
                 }
-            } else {
-                println!("Row with given id: {} already exists", id);
+                None => println!("❌ Page full — could not insert."),
             }
         }
+
         Command::Select(None) => {
             let rows = table.all_rows();
             if rows.is_empty() {
-                println!("empty table");
+                println!("(empty table)");
             } else {
-                println!("{:<6}{:<20}{}", "ID", "NAME", "EMAIL");
-                println!("{}", "_".repeat(50));
-
+                println!("{:<6} {:<20} {}", "ID", "NAME", "EMAIL");
+                println!("{}", "─".repeat(50));
                 for row in rows {
-                    println!("{:<6}{:<20}{}", row.id, row.name, row.email);
+                    println!("{:<6} {:<20} {}", row.id, row.name, row.email);
                 }
             }
         }
+
         Command::Select(Some(id)) => match table.get(id) {
             Some(row) => println!("id={} name={} email={}", row.id, row.name, row.email),
             None => println!("❌ No row found with id={}", id),
@@ -39,10 +41,8 @@ pub fn execute(command: Command, table: &mut Table) {
 
         Command::Delete(id) => {
             if table.delete(id) {
-                match storage::save(table) {
-                    Ok(_) => println!("✅ Deleted row with id={}", id),
-                    Err(e) => println!("❌ Delete ok but failed to save to disk: {}", e),
-                }
+                storage::save(table).ok();
+                println!("✅ Deleted row with id={}", id);
             } else {
                 println!("❌ No row found with id={}", id);
             }

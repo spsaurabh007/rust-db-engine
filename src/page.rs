@@ -66,7 +66,7 @@ impl Page {
 
     ///sets page_id to first 4 bytes refer top for page structure
     ///converts it to a byte array in little-endian order
-    pub fn set_page_id(&mut self, id: u32) {
+    fn set_page_id(&mut self, id: u32) {
         self.data[0..4].copy_from_slice(&id.to_le_bytes());
     }
     ///get number slots
@@ -75,7 +75,7 @@ impl Page {
     }
 
     ///set number slots from self
-    pub fn set_num_slots(&mut self, n: u16) {
+    fn set_num_slots(&mut self, n: u16) {
         self.data[4..6].copy_from_slice(&n.to_le_bytes());
     }
 
@@ -84,7 +84,7 @@ impl Page {
         u16::from_le_bytes(self.data[6..8].try_into().unwrap())
     }
 
-    pub fn set_free_offset(&mut self, offset: u16) {
+    fn set_free_offset(&mut self, offset: u16) {
         self.data[6..8].copy_from_slice(&offset.to_le_bytes());
     }
 
@@ -103,7 +103,7 @@ impl Page {
     }
 
     /// Write slot N with (data_offset, data_length)
-    pub fn write_slot(&mut self, slot_index: u16, data_offset: u16, data_length: u16) {
+    fn write_slot(&mut self, slot_index: u16, data_offset: u16, data_length: u16) {
         let pos = Self::slot_position(slot_index);
         self.data[pos..pos + 2].copy_from_slice(&data_offset.to_le_bytes());
         self.data[pos + 2..pos + 4].copy_from_slice(&data_length.to_le_bytes());

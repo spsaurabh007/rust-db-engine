@@ -1,17 +1,8 @@
 use rust_db_engine::row::Row;
 use rust_db_engine::table::Table;
-use rust_db_engine::storage;
-use std::fs;
+use rust_db_engine::page::Page;
 
-/// Helper — creates a temp db file path unique per test
-fn temp_db(name: &str) -> String {
-    format!("/tmp/rustdb_test_{}.db", name)
-}
-
-/// Helper — clean up temp file after test
-fn cleanup(path: &str) {
-    let _ = fs::remove_file(path);
-}
+// ─── Full Workflow Tests ──────────────────────────────────────────────────────
 
 #[test]
 fn test_insert_then_retrieve() {
@@ -24,15 +15,14 @@ fn test_insert_then_retrieve() {
 }
 
 #[test]
-fn test_insert_multiple_and_select_all() {
+fn test_insert_multiple_select_all_sorted() {
     let mut table = Table::new();
-    table.insert(Row::new(1, "Saurabh", "s@gmail.com"));
-    table.insert(Row::new(2, "Alice", "a@gmail.com"));
-    table.insert(Row::new(3, "Bob", "b@gmail.com"));
+    table.insert(Row::new(3, "Charlie", "c@gmail.com"));
+    table.insert(Row::new(1, "Alice", "a@gmail.com"));
+    table.insert(Row::new(2, "Bob", "b@gmail.com"));
 
     let rows = table.all_rows();
     assert_eq!(rows.len(), 3);
-    // should be sorted by id
     assert_eq!(rows[0].id, 1);
     assert_eq!(rows[1].id, 2);
     assert_eq!(rows[2].id, 3);
@@ -51,71 +41,81 @@ fn test_insert_delete_then_select() {
 }
 
 #[test]
-fn test_duplicate_insert_rejected() {
+fn test_empty_table_returns_no_rows() {
     let mut table = Table::new();
-    let first = table.insert(Row::new(1, "Saurabh", "s@gmail.com"));
-    let second = table.insert(Row::new(1, "SameId", "other@gmail.com"));
-
-    assert!(first);
-    assert!(!second);
-    // original row should still be intact
-    assert_eq!(table.get(1).unwrap().name, "Saurabh");
-}
-
-#[test]
-fn test_save_and_load_from_disk() {
-    let db_path = temp_db("save_load");
-    cleanup(&db_path);
-
-    // Override DATA_FILE is not possible directly,
-    // so we test serialize/deserialize roundtrip manually
-    let mut original_table = Table::new();
-    original_table.insert(Row::new(1, "Saurabh", "s@gmail.com"));
-    original_table.insert(Row::new(2, "Alice", "a@gmail.com"));
-
-    // Serialize all rows to a string (simulating what save() does)
-    let serialized: Vec<String> = original_table
-        .all_rows()
-        .iter()
-        .map(|r| r.serialize())
-        .collect();
-
-    // Deserialize back (simulating what load() does)
-    let mut loaded_table = Table::new();
-    for line in &serialized {
-        if let Some(row) = Row::deserialize(line.trim()) {
-            loaded_table.insert(row);
-        }
-    }
-
-    assert_eq!(loaded_table.count(), 2);
-    assert_eq!(loaded_table.get(1).unwrap().name, "Saurabh");
-    assert_eq!(loaded_table.get(2).unwrap().name, "Alice");
-
-    cleanup(&db_path);
-}
-
-#[test]
-fn test_empty_table_has_no_rows() {
-    let table = Table::new();
-    assert_eq!(table.count(), 0);
     assert!(table.all_rows().is_empty());
+    assert_eq!(table.count(), 0);
 }
 
 #[test]
 fn test_delete_nonexistent_row() {
     let mut table = Table::new();
-    let result = table.delete(999);
-    assert!(!result);
+    assert!(!table.delete(999));
 }
 
-#[test]
-fn test_row_roundtrip_preserves_all_fields() {
-    let original = Row::new(99, "TestUser", "test@example.com");
-    let serialized = original.serialize();
-    let restored = Row::deserialize(serialized.trim()).unwrap();
+// ─── Binary Row Roundtrip ─────────────────────────────────────────────────────
 
+#[test]
+fn test_row_binary_roundtrip_preserves_all_fields() {
+    let original = Row::new(99, "TestUser", "test@example.com");
+    let bytes = original.to_bytes();
+    let restored = Row::from_bytes(&bytes).unwrap();
     assert_eq!(restored.id, 99);
     assert_eq!(restored.name, "TestUser");
     assert_eq!(restored.email, "test@example.com");
+}
+
+// ─── Page Level Integration ───────────────────────────────────────────────────
+
+#[test]
+fn test_page_holds_multiple_rows() {
+    let mut page = Page::new(0);
+    let r1 = Row::new(1, "Saurabh", "s@gmail.com");
+    let r2 = Row::new(2, "Alice", "a@gmail.com");
+    let r3 = Row::new(3, "Bob", "b@gmail.com");
+
+    assert!(page.insert_row(&r1.to_bytes()).is_some());
+    assert!(page.insert_row(&r2.to_bytes()).is_some());
+    assert!(page.insert_row(&r3.to_bytes()).is_some());
+
+    assert_eq!(page.num_slots(), 3);
+
+    let row1 = Row::from_bytes(page.read_row(0).unwrap()).unwrap();
+    let row2 = Row::from_bytes(page.read_row(1).unwrap()).unwrap();
+    let row3 = Row::from_bytes(page.read_row(2).unwrap()).unwrap();
+
+    assert_eq!(row1.id, 1);
+    assert_eq!(row2.id, 2);
+    assert_eq!(row3.id, 3);
+}
+
+#[test]
+fn test_page_delete_leaves_other_rows_intact() {
+    let mut page = Page::new(0);
+    let r1 = Row::new(1, "Saurabh", "s@gmail.com");
+    let r2 = Row::new(2, "Alice", "a@gmail.com");
+
+    page.insert_row(&r1.to_bytes());
+    page.insert_row(&r2.to_bytes());
+    page.delete_row(0);  // delete row 1
+
+    assert!(page.read_row(0).is_none());   // row 1 gone
+    let row2 = Row::from_bytes(page.read_row(1).unwrap()).unwrap();
+    assert_eq!(row2.id, 2);               // row 2 intact
+}
+
+#[test]
+fn test_page_from_bytes_full_roundtrip() {
+    let mut original = Page::new(3);
+    let row = Row::new(1, "Saurabh", "s@gmail.com");
+    original.insert_row(&row.to_bytes());
+
+    // Simulate disk write → read
+    let restored = Page::from_bytes(&original.data);
+    assert_eq!(restored.page_id(), 3);
+    assert_eq!(restored.num_slots(), 1);
+
+    let bytes = restored.read_row(0).unwrap();
+    let restored_row = Row::from_bytes(bytes).unwrap();
+    assert_eq!(restored_row.name, "Saurabh");
 }

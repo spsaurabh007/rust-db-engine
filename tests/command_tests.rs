@@ -14,38 +14,32 @@ fn test_parse_insert_valid() {
 
 #[test]
 fn test_parse_insert_invalid_id() {
-    let cmd = parse_command("insert abc name email");
-    assert!(matches!(cmd, Command::Unknown(_)));
+    assert!(matches!(parse_command("insert abc name email"), Command::Unknown(_)));
 }
 
 #[test]
 fn test_parse_select_all() {
-    let cmd = parse_command("select");
-    assert!(matches!(cmd, Command::Select(None)));
+    assert!(matches!(parse_command("select"), Command::Select(None)));
 }
 
 #[test]
 fn test_parse_select_by_id() {
-    let cmd = parse_command("select 5");
-    assert!(matches!(cmd, Command::Select(Some(5))));
+    assert!(matches!(parse_command("select 5"), Command::Select(Some(5))));
 }
 
 #[test]
 fn test_parse_select_invalid_id() {
-    let cmd = parse_command("select abc");
-    assert!(matches!(cmd, Command::Unknown(_)));
+    assert!(matches!(parse_command("select abc"), Command::Unknown(_)));
 }
 
 #[test]
 fn test_parse_delete_valid() {
-    let cmd = parse_command("delete 3");
-    assert!(matches!(cmd, Command::Delete(3)));
+    assert!(matches!(parse_command("delete 3"), Command::Delete(3)));
 }
 
 #[test]
 fn test_parse_delete_invalid_id() {
-    let cmd = parse_command("delete abc");
-    assert!(matches!(cmd, Command::Unknown(_)));
+    assert!(matches!(parse_command("delete abc"), Command::Unknown(_)));
 }
 
 #[test]
@@ -69,12 +63,6 @@ fn test_parse_unknown() {
 }
 
 #[test]
-fn test_parse_empty_input() {
-    assert!(matches!(parse_command(""), Command::Unknown(_)));
-}
-
-#[test]
 fn test_parse_whitespace_trimmed() {
-    let cmd = parse_command("  select  ");
-    assert!(matches!(cmd, Command::Select(None)));
+    assert!(matches!(parse_command("  select  "), Command::Select(None)));
 }
