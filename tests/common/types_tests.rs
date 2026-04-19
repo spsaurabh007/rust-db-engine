@@ -1,6 +1,6 @@
-use rust_db_engine::row::Row;
+use rust_db_engine::common::types::Row;
 
-// ─── Phase 1 Text Serialization ───────────────────────────────────────────────
+// ─── Text Serialization ───────────────────────────────────────────────────────
 
 #[test]
 fn test_serialize_text() {
@@ -17,27 +17,27 @@ fn test_deserialize_text_valid() {
 }
 
 #[test]
-fn test_deserialize_text_invalid_returns_none() {
+fn test_deserialize_text_invalid() {
     assert!(Row::deserialize("bad_line").is_none());
 }
 
 #[test]
-fn test_deserialize_text_empty_returns_none() {
+fn test_deserialize_text_empty() {
     assert!(Row::deserialize("").is_none());
 }
 
 #[test]
-fn test_deserialize_text_too_many_parts_returns_none() {
-    assert!(Row::deserialize("1|Saurabh|email|extra").is_none());
+fn test_deserialize_too_many_parts() {
+    assert!(Row::deserialize("1|name|email|extra").is_none());
 }
 
-// ─── Phase 2 Binary Serialization ────────────────────────────────────────────
+// ─── Binary Serialization ─────────────────────────────────────────────────────
 
 #[test]
 fn test_to_bytes_length() {
     let row = Row::new(1, "Saurabh", "saurabh@gmail.com");
     let bytes = row.to_bytes();
-    // 4 (id) + 2 (name_len) + 7 (name) + 2 (email_len) + 17 (email) = 32
+    // 4 (id) + 2 (name_len) + 7 (Saurabh) + 2 (email_len) + 17 (email) = 32
     assert_eq!(bytes.len(), 32);
 }
 
@@ -60,33 +60,22 @@ fn test_from_bytes_valid() {
 }
 
 #[test]
-fn test_from_bytes_invalid_returns_none() {
-    let bad_bytes = vec![0u8; 2]; // too short
-    assert!(Row::from_bytes(&bad_bytes).is_none());
+fn test_from_bytes_invalid() {
+    assert!(Row::from_bytes(&[0u8; 2]).is_none());
 }
 
 #[test]
 fn test_binary_roundtrip() {
     let original = Row::new(42, "Alice", "alice@example.com");
-    let bytes = original.to_bytes();
-    let restored = Row::from_bytes(&bytes).unwrap();
+    let restored = Row::from_bytes(&original.to_bytes()).unwrap();
     assert_eq!(restored.id, 42);
     assert_eq!(restored.name, "Alice");
     assert_eq!(restored.email, "alice@example.com");
 }
 
 #[test]
-fn test_binary_roundtrip_multiple_rows() {
-    let rows = vec![
-        Row::new(1, "Saurabh", "s@gmail.com"),
-        Row::new(2, "Alice", "a@gmail.com"),
-        Row::new(3, "Bob", "b@gmail.com"),
-    ];
-    for row in rows {
-        let bytes = row.to_bytes();
-        let restored = Row::from_bytes(&bytes).unwrap();
-        assert_eq!(restored.id, row.id);
-        assert_eq!(restored.name, row.name);
-        assert_eq!(restored.email, row.email);
-    }
+fn test_byte_size() {
+    let row = Row::new(1, "Saurabh", "saurabh@gmail.com");
+    // 4 + 2 + 7 + 2 + 17 = 32
+    assert_eq!(row.byte_size(), 32);
 }

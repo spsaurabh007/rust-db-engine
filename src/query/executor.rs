@@ -1,23 +1,30 @@
-use crate::command::Command;
-use crate::row::Row;
+use crate::repl::command::Command;
+use crate::common::types::{Row, Table};
+use crate::common::error::DbError;
 use crate::storage;
-use crate::table::Table;
 
+/// Execute a parsed command against the table
 pub fn execute(command: Command, table: &mut Table) {
     match command {
         Command::Insert(id, name, email) => {
-            // Check duplicate first
+            // Check for duplicate first
             if table.get(id).is_some() {
                 println!("❌ Row with id={} already exists.", id);
                 return;
             }
             let row = Row::new(id, &name, &email);
             match table.insert(row) {
-                Some(_) => {
+                Ok(_) => {
                     storage::save(table).ok();
                     println!("✅ Inserted → id={} name={} email={}", id, name, email);
                 }
-                None => println!("❌ Page full — could not insert."),
+                Err(DbError::RowTooLarge(size)) => {
+                    println!("❌ Row too large: {} bytes", size);
+                }
+                Err(DbError::PageFull) => {
+                    println!("❌ Page full — could not insert.");
+                }
+                Err(e) => println!("❌ Insert failed: {}", e),
             }
         }
 
@@ -34,10 +41,12 @@ pub fn execute(command: Command, table: &mut Table) {
             }
         }
 
-        Command::Select(Some(id)) => match table.get(id) {
-            Some(row) => println!("id={} name={} email={}", row.id, row.name, row.email),
-            None => println!("❌ No row found with id={}", id),
-        },
+        Command::Select(Some(id)) => {
+            match table.get(id) {
+                Some(row) => println!("id={} name={} email={}", row.id, row.name, row.email),
+                None => println!("❌ No row found with id={}", id),
+            }
+        }
 
         Command::Delete(id) => {
             if table.delete(id) {

@@ -1,4 +1,4 @@
-use rust_db_engine::command::{parse_command, Command};
+use rust_db_engine::repl::command::{parse_command, Command};
 
 #[test]
 fn test_parse_insert_valid() {

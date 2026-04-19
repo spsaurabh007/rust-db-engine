@@ -1,12 +1,14 @@
+/// All supported REPL commands
 pub enum Command {
-    Insert(u32, String, String), //id,name,email
-    Delete(u32),                 // id
-    Select(Option<u32>),         //none then all else given id
+    Insert(u32, String, String), // id, name, email
+    Select(Option<u32>),         // None = all rows, Some(id) = one row
+    Delete(u32),
     Help,
     Exit,
-    Unknown(String), //store error msg
+    Unknown(String),
 }
 
+/// Parse raw user input into a Command
 pub fn parse_command(input: &str) -> Command {
     let input = input.trim().to_lowercase();
     let tokens: Vec<&str> = input.splitn(5, ' ').collect();

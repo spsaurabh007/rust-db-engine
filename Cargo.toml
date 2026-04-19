@@ -1,6 +1,6 @@
 [package]
 name = "rust-db-engine"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 
 [[bin]]
@@ -10,3 +10,35 @@ path = "src/main.rs"
 [lib]
 name = "rust_db_engine"
 path = "src/lib.rs"
+
+# ─── Storage Tests ────────────────────────────────────────────────────────────
+[[test]]
+name = "storage_page"
+path = "tests/storage/page_tests.rs"
+
+[[test]]
+name = "storage_buffer_pool"
+path = "tests/storage/buffer_pool_tests.rs"
+
+# ─── Repl Tests ───────────────────────────────────────────────────────────────
+[[test]]
+name = "repl_command"
+path = "tests/repl/command_tests.rs"
+
+# ─── Common Tests ─────────────────────────────────────────────────────────────
+[[test]]
+name = "common_types"
+path = "tests/common/types_tests.rs"
+
+# ─── Integration Tests ────────────────────────────────────────────────────────
+[[test]]
+name = "integration_insert_select"
+path = "tests/integration/insert_select_tests.rs"
+
+[[test]]
+name = "integration_delete"
+path = "tests/integration/delete_tests.rs"
+
+[[test]]
+name = "integration_multipage"
+path = "tests/integration/multipage_tests.rs"
